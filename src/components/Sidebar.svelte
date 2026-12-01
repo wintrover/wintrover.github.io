@@ -175,7 +175,7 @@ void isActive;
 
 <div class="sidebar-module motion-reveal">
   <h4>About</h4>
-  <p>An Integrity Proof Engineer turning claims about AI-generated software into explicit, machine-reproducible evidence.</p>
+  <p>An Integrity Proof Engineer turning claims about software into explicit, machine-reproducible evidence.</p>
   <br>
   <p>Check my <a href={resumeUrl} on:click={goResume}>resume</a></p>
 </div>

@@ -148,7 +148,7 @@ function buildResumeLandingPage(dist: string, locale: "ko" | "en") {
 	const title = String(json?.meta?.title ?? "resume");
 	const description = String(
 		json?.meta?.description ??
-			"Axiom, the site of an Integrity Proof Engineer who verifies the claims of AI-generated software as machine-reproducible evidence.",
+			"Axiom, the site of an Integrity Proof Engineer who verifies the claims of software as machine-reproducible evidence.",
 	);
 	const canonical = `${siteOrigin}${localePrefix}/resume/`;
 	const redirect = `${localePrefix}/#/resume`;
