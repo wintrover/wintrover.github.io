@@ -46,7 +46,6 @@ function run(cmd: string, args: string[], env: Env = {}) {
 	execFileSync(cmd, args, {
 		stdio: "inherit",
 		env: { ...process.env, ...env },
-		shell: process.platform === "win32",
 	});
 }
 

@@ -1,3 +1,4 @@
+// biome-ignore-all lint/suspicious/noTemplateCurlyInString: literal source assertions
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, test } from "vitest";

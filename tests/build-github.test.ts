@@ -30,14 +30,9 @@ import {
 } from "../scripts/public-urls";
 import { siteOrigin } from "../src/lib/config";
 
-vi.mock("node:child_process", async (importOriginal) => {
-	const actual = await importOriginal<typeof import("node:child_process")>();
+vi.mock("node:child_process", () => {
 	const execFileSync = vi.fn();
-	return {
-		...actual,
-		execFileSync,
-		default: { ...actual, execFileSync },
-	};
+	return { execFileSync, default: { execFileSync } };
 });
 
 let tempRoot: string;
