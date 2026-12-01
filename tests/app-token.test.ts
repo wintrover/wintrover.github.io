@@ -337,7 +337,7 @@ describe("app-token 스크립트", () => {
 describe("설정 경로 해석", () => {
 	test("Given 환경 변수 미설정 Then 기본 경로가 홈 아래에 있다", () => {
 		expect(resolveConfigDir({}, () => "/home/tester")).toBe(
-			"/home/tester/.config/wintrover-automation",
+			path.join("/home/tester", ".config", "wintrover-automation"),
 		);
 	});
 
@@ -347,7 +347,7 @@ describe("설정 경로 해석", () => {
 				{ WINTROVER_APP_CONFIG: "/srv/app" },
 				() => "/home/tester",
 			),
-		).toBe("/srv/app");
+		).toBe(path.resolve("/srv/app"));
 	});
 
 	test("Given 틸드 prefix Then 홈 기준으로 확장한다", () => {
@@ -356,6 +356,6 @@ describe("설정 경로 해석", () => {
 				{ WINTROVER_APP_CONFIG: "~/keys" },
 				() => "/home/tester",
 			),
-		).toBe("/home/tester/keys");
+		).toBe(path.join("/home/tester", "keys"));
 	});
 });
