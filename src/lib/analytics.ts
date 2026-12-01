@@ -41,6 +41,7 @@ function ensureGtag(win: AnalyticsWindow) {
 	win.dataLayer = win.dataLayer || [];
 	if (typeof win.gtag !== "function") {
 		win.gtag = function (..._args: Parameters<Gtag>) {
+			// biome-ignore lint/complexity/noArguments: the documented gtag snippet queues the Arguments object in dataLayer
 			win.dataLayer?.push(arguments);
 		} as unknown as Gtag;
 	}
