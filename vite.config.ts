@@ -1,6 +1,7 @@
 import path from "node:path";
 import { svelte, vitePreprocess } from "@sveltejs/vite-plugin-svelte";
 import { defineConfig } from "vite";
+import { configDefaults } from "vitest/config";
 import { getBlogBuildMeta } from "./src/lib/config";
 
 export default defineConfig(({ mode }) => {
@@ -52,10 +53,35 @@ export default defineConfig(({ mode }) => {
 		publicDir: "public",
 		test: {
 			globals: true,
-			environment: "jsdom",
-			setupFiles: ["tests/setup.ts"],
-			include: ["tests/**/*.test.ts"],
 			pool: "threads",
+			projects: [
+				{
+					extends: true,
+					test: {
+						name: "ui",
+						environment: "jsdom",
+						setupFiles: ["tests/setup.ts"],
+						include: ["tests/**/*.test.ts"],
+						exclude: [...configDefaults.exclude, "tests/build-github.test.ts"],
+					},
+				},
+				{
+					extends: true,
+					test: {
+						name: "node",
+						environment: "node",
+						include: ["tests/build-github.test.ts"],
+					},
+					resolve: {
+						conditions: ["node", "import", "default"],
+					},
+					ssr: {
+						resolve: {
+							conditions: ["node", "import", "default"],
+						},
+					},
+				},
+			],
 			coverage: {
 				provider: "istanbul",
 				include: [
