@@ -3,10 +3,10 @@
 	"site_subtitle": "Integrity Proof Engineer",
 	"meta": {
 		"title": "resume",
-		"description": "Integrity Proof Engineer verifying the explicit specifications and claims of AI-generated software as machine-reproducible evidence.",
+		"description": "Integrity Proof Engineer verifying the explicit specifications and claims of software as machine-reproducible evidence.",
 		"keywords": "Integrity Proof Engineer, Machine-Verifiable Evidence, AI, Machine Learning, Computer Vision, LLM, NLP, Suhyok Yun",
 		"og_title": "resume",
-		"og_description": "Integrity Proof Engineer verifying the explicit specifications and claims of AI-generated software as machine-reproducible evidence.",
+		"og_description": "Integrity Proof Engineer verifying the explicit specifications and claims of software as machine-reproducible evidence.",
 		"og_type": "website"
 	},
 	"contact_email_label": "Email",
@@ -28,14 +28,14 @@
 	"lang_switcher_en": "English",
 	"lang_switcher_ko": "한국어",
 	"about_title": "About Me",
-	"about_content": "I am an Integrity Proof Engineer who verifies the explicit specifications and claims of AI-generated software and records the results as machine-reproducible evidence.<br/>With a background in Electrical and Electronic Engineering, I design verification infrastructure and collaborate with AI to translate it into working software.<br/>Through the Intel developer program and the projects below, I built LLM and computer vision systems, optimized performance, and deployed services to real users.<br/>I focus on fast experimentation, explicit reasoning, and customer-centered decisions that remain auditable after launch.<br/>",
+	"about_content": "I am an Integrity Proof Engineer who verifies the explicit specifications and claims of software and records the results as machine-reproducible evidence.<br/>With a background in Electrical and Electronic Engineering, I design verification infrastructure and collaborate with AI to translate it into working software.<br/>Through the Intel developer program and the projects below, I built LLM and computer vision systems, optimized performance, and deployed services to real users.<br/>I focus on fast experimentation, explicit reasoning, and customer-centered decisions that remain auditable after launch.<br/>",
 	"section_title_projects": "Projects",
 	"section_title_experience": "Experience",
 	"section_title_education": "Education",
 	"projects": {
 		"axiom": {
 			"title": "Axiom",
-			"quote": "An integrity proof engine that verifies AI-generated software logic and produces deterministic verdicts, counterexamples, and locally replayable evidence artifacts.",
+			"quote": "An integrity proof engine that verifies software logic and produces deterministic verdicts, counterexamples, and locally replayable evidence artifacts.",
 			"description": "- Verified propositions in the supported kernel scope and produced counterexamples with Z3 SMT bounded model checking (BMC) and a CEGAR loop<br/>- Reconfirmed verification results through a dual-assurance path combining Z3 SMT with Lean 4 replay<br/>- Normalized the hypothesis-attempt-evidence flow into tamper-evident certificates via the Reasoning Ledger, verifiable against a local trust journal<br/>- Enforced the integrity of the verification pipeline itself with a CLI-first surface (ax prove, ax report, ax cert verify) and gate-based static analysis"
 		},
 		"webkyc_process": {
