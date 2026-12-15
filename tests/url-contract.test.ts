@@ -63,12 +63,10 @@ describe("url contract URL helpers", () => {
 		expect(parsePostAliasUrl("/resume/")).toBeNull();
 	});
 
-	test("deriveCanonicalUrls produces the 64 published canonical URLs", () => {
+	test("the only non-post canonical URLs are the four deployment entrypoints", () => {
 		const derived = deriveCanonicalUrls(process.cwd());
-		expect(derived.size).toBe(64);
-		for (const url of FIXED_CANONICAL_URLS) {
-			expect(derived.has(url)).toBe(true);
-		}
+		const entrypoints = [...derived].filter((url) => !parsePostAliasUrl(url));
+		expect(entrypoints.sort()).toEqual([...FIXED_CANONICAL_URLS].sort());
 	});
 });
 
@@ -480,21 +478,15 @@ describe("url contract serialization and update planning", () => {
 });
 
 describe("committed url-contract.json", () => {
-	test("registry holds 64 canonical and 8 alias URLs and matches derived URLs", () => {
+	test("registry matches the derived canonical URLs and preserves published aliases", () => {
 		const raw = fs.readFileSync(
 			path.join(process.cwd(), "url-contract.json"),
 			"utf-8",
 		);
 		const contract = parseUrlContract(JSON.parse(raw));
-		const canonicalEntries = contract.urls.filter(
-			(entry) => entry.kind === "canonical",
-		);
 		const aliasEntries = contract.urls.filter(
 			(entry) => entry.kind === "alias",
 		);
-		expect(canonicalEntries).toHaveLength(64);
-		expect(aliasEntries).toHaveLength(9);
-		expect(contract.urls).toHaveLength(73);
 		expect(
 			validateUrlContract(contract, deriveCanonicalUrls(process.cwd())),
 		).toEqual([]);

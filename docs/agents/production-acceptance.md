@@ -38,7 +38,7 @@ pnpm run verify:production --include-spa-seo
 
 - HTTP: 루트·랜딩·금지/필수 경로·sitemap·별칭·locale 경계. `/kr`은 `redirect: "manual"`로 `/kr`(301) → `/kr/`(200 문서) → `/ko/`(200, 301 아님)를 각각 검사한다.
 - locale 경계: `/en/`·`/en/resume/`는 404이고, `url-contract.json`의 alias `/post/<slug>/`에 대응하는 `/ko/post/<slug>/`도 404다.
-- sitemap: production `<loc>`와 기대 집합을 root-relative 다중집합으로 비교한다. 누락·추가·중복이 각각 0이어야 하며, alias와 `/kr` 항목은 0개다. 62는 출력 총계일 뿐 판정 기준이 아니다.
+- sitemap: production `<loc>`와 기대 집합을 root-relative 다중집합으로 비교한다. 누락·추가·중복이 각각 0이어야 하며, alias와 `/kr` 항목은 0개다. 출력 총계는 고정 판정 기준이 아니다.
 - 404 1단계(`http:unknown`): 최초 응답 404, `Location` 없음, canonical 없음, robots `noindex,nofollow`.
 - 404 2단계(`browser:unknown` / `browser:en-unknown`): 같은 origin hash URL 착지, 최종 문서 응답 200, `html lang` 일치, 최종 pathname이 로케일 루트.
 - 404 3단계(`browser:unknown:dom` / `browser:en-unknown:dom`): 로케일 NotFound title, 로케일 루트 canonical 1개, robots에 `noindex` 없음, JSON-LD 0개. KO는 무접두사 미지의 경로를, EN은 `/en/<unknown>` 경로를 쓴다.

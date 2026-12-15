@@ -10,7 +10,6 @@ import {
 	decodeXmlText,
 	deriveKoLocaleBoundaryPaths,
 	EN_UNKNOWN_PATH,
-	EXPECTED_SITEMAP_LOC_COUNT,
 	evaluateCategorySeo,
 	evaluateInitialNotFoundResponse,
 	evaluateKrAliasDocument,
@@ -208,13 +207,15 @@ describe("sitemap loc 추출과 다중집합 비교", () => {
 		).toEqual({ locs: ["src"], source: "source" });
 	});
 
-	test("Given 저장소 posts When 기대 sitemap loc 생성 Then 64개이며 중복이 없다", () => {
-		expect(EXPECTED_SITEMAP_LOC_COUNT).toBe(64);
+	test("Given 저장소 posts When 기대 sitemap loc 생성 Then URL 장부와 일치하고 중복이 없다", () => {
 		const locs = expectedSitemapLocs({
 			koSlugs: collectPostEntries(root, "ko").map((entry) => entry.slug),
 			enSlugs: collectPostEntries(root, "en").map((entry) => entry.slug),
 		});
-		expect(locs).toHaveLength(EXPECTED_SITEMAP_LOC_COUNT);
+		const { canonical } = parseUrlContract(read("url-contract.json"));
+		expect(locs.map((loc) => normalizeLocation(loc)).sort()).toEqual(
+			canonical.sort(),
+		);
 		expect(new Set(locs).size).toBe(locs.length);
 	});
 
