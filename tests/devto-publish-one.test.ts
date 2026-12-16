@@ -10,7 +10,9 @@ import {
 	buildGithubRunUrl,
 	buildPublishOneSummary,
 	classifyDevtoError,
+	composeDevtoCombinedBody,
 	type DevtoArticle,
+	type DevtoCombinedDraft,
 	decideReconcileAction,
 	fetchLatestDevtoArticles,
 	isDevtoPublished,
@@ -22,6 +24,7 @@ import {
 	parsePlatforms,
 	parsePublishOneArgs,
 	publishOneExitCode,
+	resolveDevtoCombinedDraft,
 	runPublishOne,
 	selectExistingDevtoArticle,
 	verifyPublishedArticle,
@@ -1400,6 +1403,361 @@ describe("draft-only runPublishOne", () => {
 		expect(calls.filter((call) => call.init?.method === "POST")).toHaveLength(
 			1,
 		);
+	});
+});
+
+describe("DEV.to combined draft", () => {
+	const COMPANION_CANONICAL =
+		"https://wintrover.github.io/post/companion-post/";
+
+	function writeCombinedPosts(dir: string) {
+		const representativePath = path.join(dir, "2026-06-01-1.md");
+		const companionPath = path.join(dir, "2026-06-01-2.md");
+		fs.writeFileSync(
+			representativePath,
+			[
+				"---",
+				'title: "Representative Post"',
+				"description: representative summary",
+				"tags: [Axiom, Rust]",
+				`canonical_url: ${CANONICAL}`,
+				"---",
+				"",
+				"## References",
+				"",
+				"- [Representative source](https://example.com/rep)",
+				"- [Shared source](https://example.com/shared)",
+				"",
+				"<hr />",
+				"",
+				"Representative intro.",
+				"",
+				"## 1) Representative section",
+				"",
+				"See [the companion report](/post/companion-post/).",
+				"",
+				"## 2) Representative conclusion",
+				"",
+				"Representative ending.",
+				"",
+			].join("\n"),
+			"utf-8",
+		);
+		fs.writeFileSync(
+			companionPath,
+			[
+				"---",
+				'title: "Companion Post"',
+				"description: companion summary",
+				"tags: [Rust, Kani]",
+				`canonical_url: ${COMPANION_CANONICAL}`,
+				"---",
+				"",
+				"## References",
+				"",
+				"- [Shared source](https://example.com/shared)",
+				"- [Companion source](https://example.com/companion)",
+				"",
+				"<hr />",
+				"",
+				"Companion intro.",
+				"",
+				"## 1) Companion section",
+				"",
+				"See [the representative report](/post/publish-one-test/).",
+				"",
+			].join("\n"),
+			"utf-8",
+		);
+		const combined: DevtoCombinedDraft = {
+			title: "Combined title",
+			description: "Combined description",
+			representativePath,
+			companionPath,
+		};
+		return { representativePath, companionPath, combined };
+	}
+
+	async function runCombined(
+		dir: string,
+		postPath: string,
+		combined: DevtoCombinedDraft,
+		fetchFn: (url: string, init?: RequestInit) => Promise<Response>,
+	) {
+		const resultPath = path.join(dir, "publish-result.json");
+		return runPublishOne({
+			postPath,
+			platform: "devto",
+			dryRun: false,
+			draftOnly: true,
+			failInjection: "none",
+			apiKey: "test-key",
+			publicBaseUrl: "https://wintrover.github.io/",
+			resultPath,
+			fetchFn,
+			sleepFn: async () => {},
+			combinedDrafts: [combined],
+		});
+	}
+
+	function combinedDraftServer(options: {
+		existing?: DevtoArticle[];
+		ignorePut?: boolean;
+	}) {
+		let articles = [...(options.existing ?? [])];
+		const calls: FakeRequest[] = [];
+		const fetchFn = async (url: string, init?: RequestInit) => {
+			calls.push({ url, init });
+			if (url.includes("/api/articles/me/all")) {
+				const page = Number(new URL(url).searchParams.get("page") || "1");
+				return fakeResponse(page === 1 ? articles : []);
+			}
+			if (url.endsWith("/api/articles") && (init?.method ?? "GET") === "POST") {
+				const created = article({
+					id: 999,
+					title: "unexpected",
+					canonical_url: CANONICAL,
+				});
+				articles = [...articles, created];
+				return fakeResponse(created);
+			}
+			if (url.includes("/api/articles/") && init?.method === "PUT") {
+				const id = Number(url.split("/api/articles/")[1]);
+				const payload = JSON.parse(String(init?.body ?? "{}")) as {
+					article: Partial<DevtoArticle> & {
+						body_markdown?: string;
+						tags?: string[];
+					};
+				};
+				if (!options.ignorePut) {
+					articles = articles.map((item) =>
+						item.id === id
+							? {
+									...item,
+									title: payload.article.title,
+									description: payload.article.description,
+									canonical_url: payload.article.canonical_url,
+									body_markdown: payload.article.body_markdown,
+									published: false,
+								}
+							: item,
+					);
+				}
+				return fakeResponse({
+					id,
+					slug: "combined",
+					url: "https://dev.to/wintrover/combined",
+				});
+			}
+			return fakeResponse({ error: "unexpected" }, 599);
+		};
+		return { fetchFn, calls };
+	}
+
+	test("배경 자료와 번호 절을 한 본문으로 합치며 중복 자료는 한 번만 남긴다", () => {
+		const first = [
+			"",
+			"## References",
+			"",
+			"- [First source](https://example.com/one)",
+			"- [Shared source](https://example.com/shared)",
+			"",
+			"<hr />",
+			"",
+			"First intro.",
+			"",
+			"## 1) First section",
+			"",
+			"Body one.",
+			"",
+			"## 2) First conclusion",
+			"",
+			"End one.",
+			"",
+		].join("\n");
+		const second = [
+			"",
+			"## References",
+			"",
+			"- [Shared source](https://example.com/shared)",
+			"- [Second source](https://example.com/two)",
+			"",
+			"<hr />",
+			"",
+			"Second intro.",
+			"",
+			"## 1) Second section",
+			"",
+			"Body two.",
+			"",
+		].join("\n");
+		const body = composeDevtoCombinedBody([first, second]);
+		expect(body.match(/^## References$/gm)).toHaveLength(1);
+		expect(body.match(/^- /gm)).toHaveLength(3);
+		expect(body.match(/Shared source/g)).toHaveLength(1);
+		expect(body).toContain("First intro.");
+		expect(body).toContain("Second intro.");
+		expect(body).toContain("## 1) First section");
+		expect(body).toContain("## 2) First conclusion");
+		expect(body).toContain("## 3) Second section");
+		expect(body).not.toContain("## 1) Second section");
+	});
+
+	test("등록된 대표 경로와 보조 경로를 구별하고 미등록 경로는 무시한다", () => {
+		const representative = resolveDevtoCombinedDraft(
+			"src/posts/archright/2026-12-15-31.md",
+		);
+		expect(representative?.role).toBe("representative");
+		const companion = resolveDevtoCombinedDraft(
+			"src/posts/archright/2026-12-15-32.md",
+		);
+		expect(companion?.role).toBe("companion");
+		expect(
+			resolveDevtoCombinedDraft("src/posts/archright/2026-11-20-30.md"),
+		).toBeNull();
+	});
+
+	test("대표 글은 기존 비공개 초안에만 합본을 PUT하고 새로 만들지 않는다", async () => {
+		const tmp = withTempDir();
+		try {
+			const { representativePath, combined } = writeCombinedPosts(tmp.dir);
+			const server = combinedDraftServer({
+				existing: [
+					article({
+						id: 501,
+						title: "Old title",
+						canonical_url: CANONICAL,
+						published: false,
+					}),
+				],
+			});
+			const result = await runCombined(
+				tmp.dir,
+				representativePath,
+				combined,
+				server.fetchFn,
+			);
+			expect(result.state).toBe("draft_verified");
+			expect(result.method).toBe("adopted_draft");
+			expect(result.draftId).toBe(501);
+			expect(result.observedDraft).toBe(true);
+			expect(result.observedPublished).toBe(false);
+			const puts = server.calls.filter((call) => call.init?.method === "PUT");
+			expect(puts).toHaveLength(1);
+			expect(
+				server.calls.filter((call) => call.init?.method === "POST"),
+			).toHaveLength(0);
+			const payload = JSON.parse(String(puts[0].init?.body)) as {
+				article: {
+					title: string;
+					description: string;
+					published: boolean;
+					body_markdown: string;
+					canonical_url: string;
+				};
+			};
+			expect(payload.article.title).toBe("Combined title");
+			expect(payload.article.description).toBe("Combined description");
+			expect(payload.article.published).toBe(false);
+			expect(payload.article.canonical_url).toBe(CANONICAL);
+			expect(payload.article.body_markdown).toContain("## References");
+			expect(payload.article.body_markdown).toContain(
+				"https://example.com/shared",
+			);
+			expect(payload.article.body_markdown).toContain(COMPANION_CANONICAL);
+			expect(payload.article.body_markdown).toContain(
+				"https://wintrover.github.io/post/publish-one-test/",
+			);
+			for (const heading of ["## 1)", "## 2)", "## 3)"]) {
+				expect(payload.article.body_markdown).toContain(heading);
+			}
+			expect(payload.article.body_markdown).not.toContain("## 1) Companion");
+		} finally {
+			tmp.dispose();
+		}
+	});
+
+	test("보조 글 경로 요청은 DEV.to 요청 없이 failed로 끝난다", async () => {
+		const tmp = withTempDir();
+		try {
+			const { companionPath, combined } = writeCombinedPosts(tmp.dir);
+			const calls: FakeRequest[] = [];
+			const fetchFn = async (url: string, init?: RequestInit) => {
+				calls.push({ url, init });
+				return fakeResponse({ error: "must not be called" }, 599);
+			};
+			const result = await runCombined(
+				tmp.dir,
+				companionPath,
+				combined,
+				fetchFn,
+			);
+			expect(result.state).toBe("failed");
+			expect(publishOneExitCode(result)).toBe(1);
+			expect(calls).toHaveLength(0);
+		} finally {
+			tmp.dispose();
+		}
+	});
+
+	test("대표 canonical과 맞는 초안이 없으면 제목만 같은 초안도 쓰지 않는다", async () => {
+		const tmp = withTempDir();
+		try {
+			const { representativePath, combined } = writeCombinedPosts(tmp.dir);
+			const server = combinedDraftServer({
+				existing: [
+					article({
+						id: 502,
+						title: "Combined title",
+						canonical_url: "https://wintrover.github.io/post/other/",
+						published: false,
+					}),
+				],
+			});
+			const result = await runCombined(
+				tmp.dir,
+				representativePath,
+				combined,
+				server.fetchFn,
+			);
+			expect(result.state).toBe("failed");
+			expect(publishOneExitCode(result)).toBe(1);
+			expect(server.calls.filter((call) => call.init?.method)).toHaveLength(0);
+		} finally {
+			tmp.dispose();
+		}
+	});
+
+	test("PUT 뒤 인증 목록에 합본 제목·본문이 관측되지 않으면 unknown으로 남는다", async () => {
+		const tmp = withTempDir();
+		try {
+			const { representativePath, combined } = writeCombinedPosts(tmp.dir);
+			const server = combinedDraftServer({
+				ignorePut: true,
+				existing: [
+					article({
+						id: 503,
+						title: "Old title",
+						canonical_url: CANONICAL,
+						published: false,
+					}),
+				],
+			});
+			const result = await runCombined(
+				tmp.dir,
+				representativePath,
+				combined,
+				server.fetchFn,
+			);
+			expect(result.state).toBe("unknown");
+			expect(result.observedDraft).not.toBe(true);
+			expect(publishOneExitCode(result)).toBe(1);
+			expect(
+				server.calls.filter((call) => call.init?.method === "POST"),
+			).toHaveLength(0);
+		} finally {
+			tmp.dispose();
+		}
 	});
 });
 
