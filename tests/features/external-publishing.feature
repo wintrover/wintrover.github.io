@@ -46,3 +46,34 @@ Feature: External publishing body preparation
     Then the draft must be adopted and updated via PUT on the same article id
     And no new POST request may be made
     And a published article with the same title must not be adopted
+
+  Rule: Combined DEV.to drafts use two English posts without changing the blog
+
+  Scenario: The representative post refreshes one existing private draft with both posts
+    Given two English posts registered as a DEV.to combined draft
+    And an existing unpublished DEV.to article matching the representative canonical URL
+    When Draft One runs for the representative post
+    Then the existing article id must be updated via PUT with the registered combined title and description
+    And the PUT payload must keep published false and carry one References section and renumbered sections from both posts
+    And the combined body must keep both original post links
+    And no new POST request may be made
+    And the run must end with state draft_verified, observed draft true and observed published false
+
+  Scenario: The companion post cannot create or update a separate DEV.to draft
+    Given two English posts registered as a DEV.to combined draft
+    When Draft One runs for the companion post
+    Then the run must end with state failed
+    And no DEV.to list, POST or PUT request may be made
+
+  Scenario: An unconfirmed combined title or body is not accepted as verified
+    Given an existing unpublished DEV.to article matching the representative canonical URL
+    And the authenticated article list still shows a different title or body after the PUT
+    When Draft One runs for the representative post
+    Then the run must end with state unknown
+    And observed draft must not be true
+
+  Scenario: References and section numbers are combined deterministically
+    Given two prepared post bodies that each have a References section and numbered sections
+    When the DEV.to combined body is composed
+    Then duplicate reference items must appear once
+    And section headings must be numbered consecutively across both posts

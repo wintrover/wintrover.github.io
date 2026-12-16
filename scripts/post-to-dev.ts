@@ -1291,7 +1291,109 @@ export type DevtoArticle = {
 	url?: string;
 	slug?: string;
 	path?: string;
+	body_markdown?: string;
 };
+
+export type DevtoCombinedDraft = {
+	title: string;
+	description: string;
+	representativePath: string;
+	companionPath: string;
+	tags?: string[];
+};
+
+export type DevtoCombinedDraftMatch = DevtoCombinedDraft & {
+	role: "representative" | "companion";
+};
+
+const DEVTO_COMBINED_DRAFTS: DevtoCombinedDraft[] = [
+	{
+		title:
+			'serde_json: Why 2^64 fails three type checks and "Frog" reports line 0',
+		description:
+			"Two small inputs in serde_json 1.0.154 expose the difference between classifying a number and converting it, and between knowing an error position and reporting it.",
+		representativePath: "src/posts/archright/2026-12-15-31.md",
+		companionPath: "src/posts/archright/2026-12-15-32.md",
+		tags: ["rust", "json", "testing", "formalverification"],
+	},
+];
+
+export function resolveDevtoCombinedDraft(
+	postPath: string,
+	drafts: DevtoCombinedDraft[] = DEVTO_COMBINED_DRAFTS,
+): DevtoCombinedDraftMatch | null {
+	const target = path.resolve(postPath);
+	for (const draft of drafts) {
+		if (path.resolve(draft.representativePath) === target) {
+			return { ...draft, role: "representative" };
+		}
+		if (path.resolve(draft.companionPath) === target) {
+			return { ...draft, role: "companion" };
+		}
+	}
+	return null;
+}
+
+export function composeDevtoCombinedBody(
+	bodies: string[],
+	originalPosts: { title: string; canonicalUrl: string }[] = [],
+): string {
+	const references: string[] = [];
+	const seenReferences = new Set<string>();
+	const contentParts: string[] = [];
+	for (const body of bodies) {
+		const lines = body.replace(/\r\n/g, "\n").split("\n");
+		const referencesIndex = lines.findIndex(
+			(line) => line.trim() === "## References",
+		);
+		let contentLines = lines;
+		if (referencesIndex >= 0) {
+			let referencesEnd = lines.findIndex(
+				(line, index) =>
+					index > referencesIndex &&
+					(/^##\s/.test(line) || /^<hr\b/i.test(line)),
+			);
+			if (referencesEnd < 0) referencesEnd = lines.length;
+			for (const line of lines.slice(referencesIndex + 1, referencesEnd)) {
+				const item = line.trim();
+				if (!item) continue;
+				if (seenReferences.has(item)) continue;
+				seenReferences.add(item);
+				references.push(item);
+			}
+			contentLines = [
+				...lines.slice(0, referencesIndex),
+				...lines.slice(referencesEnd),
+			];
+		}
+		const trimmed = contentLines
+			.filter((line) => !/^\s*<hr\b[^>]*>\s*$/i.test(line))
+			.join("\n")
+			.trim();
+		if (trimmed) contentParts.push(trimmed);
+	}
+	let sectionNumber = 0;
+	const renumbered = contentParts.map((part) =>
+		part.replace(/^## \d+\)\s*(.*)$/gm, (_match, heading: string) => {
+			sectionNumber += 1;
+			return `## ${sectionNumber}) ${heading}`;
+		}),
+	);
+	const lines = ["## References", ""];
+	if (references.length > 0) {
+		lines.push(...references, "");
+	}
+	if (renumbered.length > 0) {
+		lines.push("<hr />", "", renumbered.join("\n\n"));
+	}
+	if (originalPosts.length > 0) {
+		const links = originalPosts.map(
+			(post) => `[${post.title}](${post.canonicalUrl})`,
+		);
+		lines.push("", `Original posts: ${links.join(" and ")}`);
+	}
+	return `${lines.join("\n")}\n`;
+}
 
 export type DevtoArticleSelection =
 	| { kind: "none" }
@@ -1427,6 +1529,9 @@ export function parseDevtoArticle(value: unknown): DevtoArticle | null {
 	if (typeof record.url === "string") article.url = record.url;
 	if (typeof record.slug === "string") article.slug = record.slug;
 	if (typeof record.path === "string") article.path = record.path;
+	if (typeof record.body_markdown === "string") {
+		article.body_markdown = record.body_markdown;
+	}
 	return article;
 }
 
@@ -1856,6 +1961,7 @@ export type PublishOneOptions = {
 	fetchFn?: FetchLike;
 	sleepFn?: SleepLike;
 	nowFn?: () => Date;
+	combinedDrafts?: DevtoCombinedDraft[];
 };
 
 export async function runPublishOne(
@@ -1907,9 +2013,42 @@ export async function runPublishOne(
 		return finalize();
 	};
 
+	const combinedMatch = resolveDevtoCombinedDraft(
+		options.postPath,
+		options.combinedDrafts,
+	);
+	if (combinedMatch?.role === "companion") {
+		return failWith("failed", "failed", {
+			detail: "companion post is published only through the combined draft",
+		});
+	}
 	let prepared: PreparedPost;
 	try {
 		prepared = await preparePost(options.postPath, publicBaseUrl);
+		if (combinedMatch?.role === "representative") {
+			const companion = await preparePost(
+				combinedMatch.companionPath,
+				publicBaseUrl,
+			);
+			prepared = {
+				...prepared,
+				title: clampTitle(combinedMatch.title),
+				description: combinedMatch.description,
+				bodyMarkdown: composeDevtoCombinedBody(
+					[prepared.bodyMarkdown, companion.bodyMarkdown],
+					[
+						{ title: prepared.title, canonicalUrl: prepared.canonicalUrl },
+						{ title: companion.title, canonicalUrl: companion.canonicalUrl },
+					],
+				),
+				tags: combinedMatch.tags
+					? toTags(combinedMatch.tags)
+					: Array.from(new Set([...prepared.tags, ...companion.tags])).slice(
+							0,
+							4,
+						),
+			};
+		}
 	} catch (error) {
 		logError("post-to-dev", "publish-one could not prepare the post", {
 			error,
@@ -1940,11 +2079,28 @@ export async function runPublishOne(
 		});
 	}
 
-	const selection = selectExistingDevtoArticle(
-		articles,
-		result.canonicalUrl,
-		prepared.title,
-	);
+	let selection: DevtoArticleSelection;
+	if (combinedMatch?.role === "representative") {
+		const canonicalMatches = articles.filter(
+			(item) =>
+				normalizeCanonicalUrl(item.canonical_url || "") === result.canonicalUrl,
+		);
+		if (canonicalMatches.length !== 1) {
+			return failWith("failed", "failed", {
+				detail:
+					canonicalMatches.length === 0
+						? "combined draft requires one existing draft with the representative canonical"
+						: "combined draft canonical matched more than one article",
+			});
+		}
+		selection = { kind: "one", article: canonicalMatches[0] };
+	} else {
+		selection = selectExistingDevtoArticle(
+			articles,
+			result.canonicalUrl,
+			prepared.title,
+		);
+	}
 	const action = decideReconcileAction(selection);
 	if (action === "ambiguous") {
 		return failWith("ambiguous", "failed", {
@@ -2136,6 +2292,26 @@ export async function runPublishOne(
 				detail: "canonical mismatch",
 				draftId: articleId,
 			});
+		}
+		if (combinedMatch?.role === "representative") {
+			const normalizeForCompare = (value: string) =>
+				value.replace(/\r\n/g, "\n").trim();
+			const titleMatched =
+				normalizeDevtoTitle(verifiedDraft.title || "") ===
+				normalizeDevtoTitle(prepared.title);
+			const bodyMatched =
+				typeof verifiedDraft.body_markdown === "string" &&
+				normalizeForCompare(verifiedDraft.body_markdown) ===
+					normalizeForCompare(prepared.bodyMarkdown);
+			if (!titleMatched || !bodyMatched) {
+				return failWith("unknown", "unknown", {
+					stage: "draft_verify",
+					detail: !titleMatched
+						? "combined draft title mismatch"
+						: "combined draft body mismatch",
+					draftId: articleId,
+				});
+			}
 		}
 		result.id = articleId;
 		result.slug = verifiedDraft.slug || result.slug;
