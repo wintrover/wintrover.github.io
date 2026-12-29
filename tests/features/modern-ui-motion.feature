@@ -49,3 +49,4 @@ Feature: Modern UI motion across core blog surfaces
     When I inspect the sidebar
     Then it should not display the owner name or Integrity Proof Engineer title
     And it should not display the About copy block
+    And it should keep displaying the profile avatar
