@@ -30,3 +30,4 @@ Feature: Resume content integrity
     Then the copy must present Axiom as the current verification engine work
     And the copy must name its Z3 SMT bounded model checking, CEGAR loop, Lean 4 replay, and single CLI pipeline
     And the copy must not carry the former Electrical and Electronic Engineering background sentence
+    And the copy must not carry the Intel developer program or LLM and computer vision project experience sentence

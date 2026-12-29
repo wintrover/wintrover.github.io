@@ -44,8 +44,8 @@ Feature: Modern UI motion across core blog surfaces
     Then nested subtopic buttons should share the category-link subtopic-item style
     And they should not use a separate leaf style
 
-  Scenario: Sidebar profile shows the owner name instead of the project name
+  Scenario: Sidebar omits profile identity copy
     Given I render the app shell
-    When I inspect the profile name under the avatar
-    Then it should display the owner name Suhyok Yoon
-    And it should not display the project name Axiom as the profile name
+    When I inspect the sidebar
+    Then it should not display the owner name or Integrity Proof Engineer title
+    And it should not display the About copy block

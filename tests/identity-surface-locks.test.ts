@@ -44,8 +44,14 @@ describe("identity surface locks", () => {
 		expect(en.about_content).toContain(EN_TITLE);
 	});
 
-	test("Given sidebar About copy When the module is read Then the English title is present", () => {
-		expect(read("src/components/Sidebar.svelte")).toContain(EN_TITLE);
+	test("Given sidebar When the shell is read Then profile identity copy is absent", () => {
+		const sidebar = read("src/components/Sidebar.svelte");
+		expect(sidebar).not.toContain(EN_TITLE);
+		expect(sidebar).not.toContain("Suhyok Yoon");
+		expect(sidebar).not.toContain(
+			"turning claims about software into explicit, machine-reproducible evidence",
+		);
+		expect(sidebar).not.toContain("sidebar-header");
 	});
 
 	test("Given AGENTS.md When the identity declaration is read Then both titles are present", () => {
