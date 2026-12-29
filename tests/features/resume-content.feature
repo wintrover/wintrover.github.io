@@ -23,3 +23,10 @@ Feature: Resume content integrity
     When the axiom project entry is resolved
     Then title must be "Axiom" and the description must present the integrity proof engine for software logic
     And the project GitHub link must be https://github.com/Archright/Axiom
+
+  Scenario: resume about copy centers on Axiom work
+    Given resume about copy is defined in korean and english locales
+    When the about content is resolved
+    Then the copy must present Axiom as the current verification engine work
+    And the copy must name its Z3 SMT bounded model checking, CEGAR loop, Lean 4 replay, and single CLI pipeline
+    And the copy must not carry the former Electrical and Electronic Engineering background sentence
