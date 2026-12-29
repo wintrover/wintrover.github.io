@@ -28,7 +28,7 @@
 	"lang_switcher_en": "English",
 	"lang_switcher_ko": "한국어",
 	"about_title": "About Me",
-	"about_content": "I am an Integrity Proof Engineer who verifies the explicit specifications and claims of software and records the results as machine-reproducible evidence.<br/>With a background in Electrical and Electronic Engineering, I design verification infrastructure and collaborate with AI to translate it into working software.<br/>Through the Intel developer program and the projects below, I built LLM and computer vision systems, optimized performance, and deployed services to real users.<br/>I focus on fast experimentation, explicit reasoning, and customer-centered decisions that remain auditable after launch.<br/>",
+	"about_content": "I am an Integrity Proof Engineer who verifies the explicit specifications and claims of software and records the results as machine-reproducible evidence.<br/>Today I design and build Axiom, an integrity proof engine for software logic; working with AI, I bring Z3 SMT bounded model checking (BMC), a CEGAR loop, and Lean 4 replay into a single CLI pipeline and bind the results into tamper-evident certificates.<br/>Through the Intel developer program and the projects below, I built LLM and computer vision systems, optimized performance, and deployed services to real users.<br/>I focus on fast experimentation, explicit reasoning, and customer-centered decisions that remain auditable after launch.<br/>",
 	"section_title_projects": "Projects",
 	"section_title_experience": "Experience",
 	"section_title_education": "Education",

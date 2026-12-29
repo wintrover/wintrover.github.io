@@ -20,6 +20,7 @@ describe("이력서 콘텐츠 검증", () => {
 			"resume meta title uses unified short label",
 			"resume wintrover social github link uses personal profile",
 			"resume project entry names the real Axiom project",
+			"resume about copy centers on Axiom work",
 		]);
 	});
 
@@ -63,5 +64,27 @@ describe("이력서 콘텐츠 검증", () => {
 		expect(JSON.stringify(ko.projects)).not.toContain("ReasoningTrace");
 		expect("devlog" in en.projects).toBe(false);
 		expect("devlog" in ko.projects).toBe(false);
+	});
+
+	test("Given 이력서 소개 문구 When 확인 Then Axiom 활동 중심으로 기술하고 이전 전공 배경 문장을 제거한다", () => {
+		const en = JSON.parse(read("src/lib/resume/locales/en.json"));
+		const ko = JSON.parse(read("src/lib/resume/locales/ko.json"));
+		const koAbout = String(ko.about_content);
+		const enAbout = String(en.about_content);
+
+		expect(koAbout).toContain("Axiom");
+		expect(koAbout).toContain("Z3 SMT");
+		expect(koAbout).toContain("CEGAR");
+		expect(koAbout).toContain("Lean 4");
+		expect(koAbout).toContain("CLI");
+		expect(koAbout).not.toContain("전기전자공학 전공 이후");
+		expect(koAbout).not.toContain("기술 지원, 영업, 사업 전략");
+
+		expect(enAbout).toContain("Axiom");
+		expect(enAbout).toContain("Z3 SMT");
+		expect(enAbout).toContain("CEGAR");
+		expect(enAbout).toContain("Lean 4");
+		expect(enAbout).toContain("CLI");
+		expect(enAbout).not.toContain("Electrical and Electronic Engineering");
 	});
 });
