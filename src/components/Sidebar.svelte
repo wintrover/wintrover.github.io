@@ -2,6 +2,7 @@
 import type { Readable } from "svelte/store";
 import * as spaRouter from "svelte-spa-router";
 import categoryConfig from "../lib/categories.json";
+import { siteConfig } from "../lib/config";
 import {
 	buildSidebarData,
 	type CategoryGroup,
@@ -31,6 +32,7 @@ const routeLocation: Readable<string> =
 				},
 			};
 
+void siteConfig;
 void posts;
 
 $: resumeUrl = "/resume/";
@@ -105,6 +107,14 @@ void categoryGroups;
 void isActive;
 </script>
 
+<div class="sidebar-header">
+  <div class="profile-section motion-reveal">
+    <div class="avatar-link">
+      <img src={siteConfig.avatar} alt={siteConfig.name} class="avatar" />
+    </div>
+  </div>
+</div>
+
 <div class="sidebar-module motion-reveal">
   <h4>Explore</h4>
   <ul class="category-list motion-stagger-list">
@@ -164,6 +174,30 @@ void isActive;
 </div>
 
 <style>
+  .sidebar-header {
+    padding: 4.75rem 1.15rem 1.2rem;
+    border-bottom: 1px solid rgb(39 39 42 / 85%);
+    background: linear-gradient(180deg, rgb(24 24 27 / 72%), rgb(9 9 11 / 35%));
+    position: relative;
+  }
+
+  .profile-section {
+    text-align: left;
+    animation-delay: 0.05s;
+  }
+
+  .avatar-link {
+    display: inline-block;
+    margin-bottom: 0.8rem;
+  }
+
+  .avatar {
+    width: 3.2rem;
+    height: 3.2rem;
+    border-radius: 50%;
+    border: 1px solid rgb(63 63 70);
+  }
+
   .sidebar-module {
     padding: 1rem 1.15rem 1.1rem;
     margin-bottom: 0;
@@ -201,6 +235,10 @@ void isActive;
 
   .sidebar-module.motion-reveal:nth-of-type(2) {
     animation-delay: 0.09s;
+  }
+
+  .sidebar-module.motion-reveal:nth-of-type(3) {
+    animation-delay: 0.16s;
   }
 
   .motion-stagger-list > li,

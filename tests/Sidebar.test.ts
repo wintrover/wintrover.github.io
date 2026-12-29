@@ -97,6 +97,9 @@ describe("Sidebar Component", () => {
 	test("사이드바 주요 영역은 모션 훅 클래스를 가져야 함", () => {
 		render(Sidebar);
 		expect(
+			document.querySelector(".profile-section.motion-reveal"),
+		).not.toBeNull();
+		expect(
 			document.querySelector(".category-list.motion-stagger-list"),
 		).not.toBeNull();
 		expect(
@@ -135,9 +138,10 @@ describe("Sidebar Component", () => {
 		expect(push).toHaveBeenCalledWith("/category/company-work/tag/smbholdings");
 	});
 
-	test("사이드바는 프로필 이름·직함과 About 소개 문구를 노출하지 않아야 함", () => {
+	test("사이드바는 아바타만 유지하고 프로필 이름·직함과 About 소개 문구를 노출하지 않아야 함", () => {
 		render(Sidebar);
 
+		expect(screen.getByAltText("Suhyok Yoon")).toBeInTheDocument();
 		expect(screen.queryByText("Suhyok Yoon")).toBeNull();
 		expect(screen.queryByText("Integrity Proof Engineer")).toBeNull();
 		expect(screen.queryByRole("heading", { name: "About" })).toBeNull();
@@ -146,10 +150,20 @@ describe("Sidebar Component", () => {
 				"An Integrity Proof Engineer turning claims about software into explicit, machine-reproducible evidence.",
 			),
 		).toBeNull();
-		expect(document.querySelector(".sidebar-header")).toBeNull();
-		expect(document.querySelector(".profile-section")).toBeNull();
+		expect(document.querySelector(".sidebar-header")).not.toBeNull();
 		expect(document.querySelector(".site-name")).toBeNull();
 		expect(document.querySelector(".site-description")).toBeNull();
+	});
+
+	test("아바타는 링크가 아니고 클릭 시 이동하지 않아야 함", async () => {
+		render(Sidebar);
+
+		const avatar = screen.getByAltText("Suhyok Yoon");
+		await fireEvent.click(avatar);
+
+		expect(get(selectedCategory)).toBe("all");
+		expect(avatar.closest("a")).toBeNull();
+		expect(push).not.toHaveBeenCalled();
 	});
 
 	test("resume 링크 클릭 시 resume로 이동해야 함", async () => {

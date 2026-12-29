@@ -51,7 +51,7 @@ describe("identity surface locks", () => {
 		expect(sidebar).not.toContain(
 			"turning claims about software into explicit, machine-reproducible evidence",
 		);
-		expect(sidebar).not.toContain("sidebar-header");
+		expect(sidebar).toContain('class="avatar"');
 	});
 
 	test("Given AGENTS.md When the identity declaration is read Then both titles are present", () => {
