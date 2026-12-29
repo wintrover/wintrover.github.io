@@ -18,12 +18,12 @@
 - 한국어 포스트 상세 타이포는 CJK 줄바꿈 안정성을 위해 제목/본문에서 `word-break: keep-all`과 `overflow-wrap: break-word`를 기본 정책으로 유지한다.
 - 주요 UI 섹션(홈 히어로·사이드바·리스트·푸터·이력서)은 동일한 모션 톤(부드러운 fade/fly, hover micro-interaction)으로 일관성을 유지한다.
 - 이력서 프로젝트 항목은 실제 프로젝트 실체를 기술한다 — Axiom 항목은 소프트웨어 논리의 무결성 증명 엔진(지원 커널 범위 한정, Z3 SMT + Lean 4 이중 보증)을 서술하며, 소속 조직명을 프로젝트 제목으로 노출하지 않는다.
-- 이력서 소개(About) 문구는 현재 작업 중인 Axiom을 중심으로 서술한다 — Axiom을 소프트웨어 논리 검증 엔진으로 소개하고, Z3 SMT 유계 모델 검사(BMC)·CEGAR 루프·Lean 4 재실행(replay)을 하나의 CLI 파이프라인으로 구현해 변조 방지 인증서로 엮는 활동을 명시한다.
+- 이력서 소개(About) 문구는 현재 작업 중인 Axiom을 중심으로 서술한다 — Axiom을 소프트웨어 논리 검증 엔진으로 소개하고, Z3 SMT 유계 모델 검사(BMC)·CEGAR 루프·Lean 4 재실행(replay)을 하나의 CLI 파이프라인으로 구현해 변조 방지 인증서로 엮는 활동을 명시한다. 전기전자공학 전공 배경 문장과 Intel 개발자 과정·LLM/컴퓨터 비전 프로젝트 경험 문장은 넣지 않는다.
 - 푸터 소셜 링크는 이메일·GitHub·LinkedIn 3종으로 한정한다.
 - 카테고리/태그 라우트 간 전환 시에도 포스트 리스트 진입 모션은 재생되어야 하며, 동일 컴포넌트 재사용으로 모션이 소실되면 안 된다.
 - 모든 신규 모션은 `prefers-reduced-motion` 환경에서 과도한 이동/지연 없이 즉시 또는 최소 전환으로 동작해야 한다.
 - 사이드바 카테고리 하위 항목은 태그 일반 목록이 아니라 서브주제 목록으로 취급하며, 승인된 서브주제(`SMBholdings`, `CVFactory`, `Axiom` 계층)만 노출한다.
-- 사이드바 프로필 이름은 오너 이름(Suhyok Yoon)을 표시하며, 프로젝트명(Axiom)을 프로필 이름으로 노출하지 않는다.
+- 사이드바는 프로필 이름·직함(`Suhyok Yoon`, `Integrity Proof Engineer`)과 About 소개 문구를 노출하지 않으며, Explore 카테고리 목록과 resume 링크만 제공한다.
 - Archright의 Axiom 서브주제는 `Axiom > (Axiom for External Repos | Axiom logs)` 계층으로 렌더링하되, 중첩 항목도 다른 서브주제와 동일한 `category-link subtopic-item` 스타일을 공유하고 별도 리프 스타일을 두지 않는다.
 
 ## 디자인 변경 규칙
